@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:star_war_game/game/game_engine.dart';
 import 'package:star_war_game/game/game_painter.dart';
 import 'package:star_war_game/models/game_state.dart';
+import 'package:star_war_game/models/ship_type.dart';
+import 'package:star_war_game/models/galaxy_type.dart';
 import 'package:star_war_game/screens/game_over_screen.dart';
 import 'package:star_war_game/widgets/hud_overlay.dart';
 
@@ -35,9 +37,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final size = MediaQuery.of(context).size;
     final gameState = context.read<GameState>();
 
+    final shipData = getShipData(gameState.selectedShip);
+    final galaxyData = getGalaxyData(gameState.selectedGalaxy);
+
     _engine = GameEngine(
       screenWidth: size.width,
       screenHeight: size.height,
+      shipData: shipData,
+      galaxyData: galaxyData,
     );
 
     _engine!.lives = gameState.lives;
@@ -52,8 +59,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       gameState.addScore(pts);
     };
 
-    _engine!.onCoinCollect = () {
-      gameState.addCoin();
+    // onCoinCollect now passes the earned amount (with multiplier applied)
+    _engine!.onCoinCollect = (int earned) {
+      gameState.addCoins(earned);
     };
 
     _engine!.onLifeLost = () {

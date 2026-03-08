@@ -11,6 +11,8 @@ class HudOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
+    final galaxyMultiplier = engine.galaxyData.coinMultiplier;
+    final shipName = engine.shipData.name;
 
     return Stack(
       children: [
@@ -57,11 +59,12 @@ class HudOverlay extends StatelessWidget {
           ),
         ),
 
-        // Coin counter
+        // Coin counter (with galaxy multiplier badge)
         Positioned(
           top: topPad + 4,
           right: 56,
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.monetization_on, color: Color(0xFFFFD700), size: 18),
               const SizedBox(width: 4),
@@ -74,21 +77,72 @@ class HudOverlay extends StatelessWidget {
                   shadows: [Shadow(color: Colors.orange, blurRadius: 6)],
                 ),
               ),
+              if (galaxyMultiplier > 1.0) ...[
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.2),
+                    border: Border.all(color: Colors.orange.withOpacity(0.7)),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    'x${galaxyMultiplier.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
 
-        // Level indicator
+        // Level + ship name
         Positioned(
           top: topPad + 28,
           left: 12,
-          child: Text(
-            'LVL ${engine.level}',
-            style: TextStyle(
-              color: Colors.greenAccent.withOpacity(0.9),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 2,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'LVL ${engine.level}',
+                style: TextStyle(
+                  color: Colors.greenAccent.withOpacity(0.9),
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                shipName,
+                style: TextStyle(
+                  color: engine.shipData.primaryColor.withOpacity(0.85),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Galaxy name (top center)
+        Positioned(
+          top: topPad + 4,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Text(
+              engine.galaxyData.name,
+              style: TextStyle(
+                color: engine.galaxyData.starColor.withOpacity(0.5),
+                fontSize: 10,
+                letterSpacing: 2,
+              ),
             ),
           ),
         ),

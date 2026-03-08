@@ -7,10 +7,14 @@ import 'package:star_war_game/models/explosion.dart';
 import 'package:star_war_game/models/player.dart';
 import 'package:star_war_game/models/powerup.dart';
 import 'package:star_war_game/models/star.dart';
+import 'package:star_war_game/models/ship_type.dart';
+import 'package:star_war_game/models/galaxy_type.dart';
 
 class GameEngine extends ChangeNotifier {
   final double screenWidth;
   final double screenHeight;
+  final ShipData shipData;
+  final GalaxyData galaxyData;
   final Random _random = Random();
 
   late Player player;
@@ -30,7 +34,8 @@ class GameEngine extends ChangeNotifier {
   int _powerUpSpawnTimer = 0;
   int _powerUpSpawnInterval = 500;
   int _playerShootTimer = 0;
-  int _playerShootInterval = 18;
+  late int _playerShootInterval;
+  late int _playerBulletDamage;
   bool _isRapidFire = false;
   int _rapidFireTimer = 0;
   bool _isMultiShot = false;
@@ -41,7 +46,7 @@ class GameEngine extends ChangeNotifier {
 
   // Callbacks
   VoidCallback? onScoreAdd;
-  VoidCallback? onCoinCollect;
+  Function(int)? onCoinCollect; // passes coin value
   VoidCallback? onLifeLost;
   VoidCallback? onGameOver;
   Function(int)? onScorePoints;
@@ -51,7 +56,15 @@ class GameEngine extends ChangeNotifier {
   int coinsCollected = 0;
   int level = 1;
 
-  GameEngine({required this.screenWidth, required this.screenHeight}) {
+  GameEngine({
+    required this.screenWidth,
+    required this.screenHeight,
+    required this.shipData,
+    required this.galaxyData,
+  }) {
+    _playerShootInterval = shipData.shootInterval;
+    _playerBulletDamage = shipData.bulletDamage;
+    lives = shipData.lives;
     _init();
   }
 
@@ -91,7 +104,7 @@ class GameEngine extends ChangeNotifier {
       _rapidFireTimer--;
       if (_rapidFireTimer <= 0) {
         _isRapidFire = false;
-        _playerShootInterval = 18;
+        _playerShootInterval = shipData.shootInterval;
       }
     }
     if (_isMultiShot) {
@@ -119,9 +132,10 @@ class GameEngine extends ChangeNotifier {
   }
 
   void movePlayer(Offset delta) {
-    double newX = (player.position.dx + delta.dx)
+    final spd = shipData.speed;
+    double newX = (player.position.dx + delta.dx * spd)
         .clamp(player.width / 2, screenWidth - player.width / 2);
-    double newY = (player.position.dy + delta.dy)
+    double newY = (player.position.dy + delta.dy * spd)
         .clamp(player.height / 2, screenHeight - player.height / 2);
     player.position = Offset(newX, newY);
   }
@@ -141,32 +155,34 @@ class GameEngine extends ChangeNotifier {
   }
 
   void _firePlayerBullets() {
-    if (_isMultiShot) {
-      // Triple shot
+    // Destroyer always fires multi-shot by default
+    bool multiShot = _isMultiShot || shipData.type == ShipType.destroyer;
+
+    if (multiShot) {
       playerBullets.add(Bullet(
         position: Offset(player.position.dx, player.position.dy - player.height / 2),
         type: BulletType.player,
         speed: 12,
-        damage: 1,
+        damage: _playerBulletDamage,
       ));
       playerBullets.add(Bullet(
         position: Offset(player.position.dx - 15, player.position.dy - player.height / 3),
         type: BulletType.player,
         speed: 12,
-        damage: 1,
+        damage: _playerBulletDamage,
       ));
       playerBullets.add(Bullet(
         position: Offset(player.position.dx + 15, player.position.dy - player.height / 3),
         type: BulletType.player,
         speed: 12,
-        damage: 1,
+        damage: _playerBulletDamage,
       ));
     } else {
       playerBullets.add(Bullet(
         position: Offset(player.position.dx, player.position.dy - player.height / 2),
         type: BulletType.player,
         speed: 12,
-        damage: 1,
+        damage: _playerBulletDamage,
       ));
     }
   }
@@ -185,6 +201,11 @@ class GameEngine extends ChangeNotifier {
       _spawnBoss();
       _bossSpawnScore += 1000;
     }
+  }
+
+  /// Enemy speed is boosted by the galaxy's enemySpeedBonus percentage.
+  double _applyGalaxySpeed(double baseSpeed) {
+    return baseSpeed * (1.0 + galaxyData.enemySpeedBonus / 100.0);
   }
 
   void _spawnEnemy() {
@@ -211,17 +232,22 @@ class GameEngine extends ChangeNotifier {
     }
 
     final x = _random.nextDouble() * (screenWidth - 60) + 30;
-    enemies.add(Enemy(
+    final enemy = Enemy(
       position: Offset(x, -60),
       type: type,
-    ));
+    );
+    // Apply galaxy speed bonus
+    enemy.speed = _applyGalaxySpeed(enemy.speed);
+    enemies.add(enemy);
   }
 
   void _spawnBoss() {
-    enemies.add(Enemy(
+    final enemy = Enemy(
       position: Offset(screenWidth / 2, -100),
       type: EnemyType.boss,
-    ));
+    );
+    enemy.speed = _applyGalaxySpeed(enemy.speed);
+    enemies.add(enemy);
   }
 
   void _updateEnemies() {
@@ -463,8 +489,11 @@ class GameEngine extends ChangeNotifier {
       if (coin.rect.overlaps(player.rect) && !coin.isCollected) {
         coin.isCollected = true;
         coins.removeAt(ci);
-        coinsCollected += coin.value;
-        onCoinCollect?.call();
+        // Apply galaxy coin multiplier
+        int earned = (coin.value * galaxyData.coinMultiplier).round();
+        if (earned < 1) earned = 1;
+        coinsCollected += earned;
+        onCoinCollect?.call(earned);
       }
     }
 
@@ -517,7 +546,7 @@ class GameEngine extends ChangeNotifier {
       case PowerUpType.rapidFire:
         _isRapidFire = true;
         _rapidFireTimer = 300;
-        _playerShootInterval = 6;
+        _playerShootInterval = max(4, shipData.shootInterval ~/ 3);
         break;
       case PowerUpType.multiShot:
         _isMultiShot = true;

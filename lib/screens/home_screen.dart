@@ -2,9 +2,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:star_war_game/models/game_state.dart';
+import 'package:star_war_game/models/ship_type.dart';
+import 'package:star_war_game/models/galaxy_type.dart';
 import 'package:star_war_game/screens/game_screen.dart';
 import 'package:star_war_game/screens/leaderboard_screen.dart';
 import 'package:star_war_game/screens/settings_screen.dart';
+import 'package:star_war_game/screens/shop_screen.dart';
 import 'package:star_war_game/widgets/animated_star_field.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -156,6 +159,57 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                 ),
 
+                const SizedBox(height: 12),
+
+                // Active ship & galaxy info
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.cyanAccent.withOpacity(0.2)),
+                    borderRadius: BorderRadius.circular(10),
+                    color: Colors.cyan.withOpacity(0.03),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.rocket, color: Colors.cyanAccent, size: 14),
+                          const SizedBox(width: 6),
+                          Text(
+                            getShipData(gameState.selectedShip).name,
+                            style: const TextStyle(
+                              color: Colors.cyanAccent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(width: 1, height: 20, color: Colors.cyanAccent.withOpacity(0.2)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.public, color: Colors.cyanAccent, size: 14),
+                          const SizedBox(width: 6),
+                          Text(
+                            getGalaxyData(gameState.selectedGalaxy).name,
+                            style: const TextStyle(
+                              color: Colors.cyanAccent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
                 const SizedBox(height: 40),
 
                 // Buttons
@@ -178,6 +232,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                _MenuButton(
+                  label: 'SHOP',
+                  icon: Icons.storefront,
+                  color: const Color(0xFFFFD700),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ShopScreen()),
                     );
                   },
                 ),
